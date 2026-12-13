@@ -5,7 +5,7 @@ SERVICE := php
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build up down bin logs
+.PHONY: help build up down bash logs
 
 help:
 	@echo "Targets:"
@@ -13,7 +13,7 @@ help:
 	@echo "  up         Launch the container"
 	@echo "  down       Stop and delete the container"
 	@echo "  logs       Display logs"
-	@echo "  php        Launch bash inside PHP container"
+	@echo "  bash       Launch bash inside PHP container"
 
 build:
 	$(DC) build

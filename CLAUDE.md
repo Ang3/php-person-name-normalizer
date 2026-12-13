@@ -31,7 +31,7 @@ bin/test                      # vendor/bin/phpunit
 
 All three scripts forward extra args (`"$@"`) to the underlying tool, e.g. `bin/check-code --no-progress` or `bin/test --filter=SomeTest`.
 
-Tests live under `tests/` (PSR-4 `Ang3\Component\ETL\Tests\`, mirroring `src/`'s structure), configured by `phpunit.xml.dist` (PHPUnit 11, via `symfony/test-pack`). `phpstan.neon`'s `paths` only cover `src/` — test code isn't statically analyzed.
+Tests live under `tests/` (PSR-4 `Ang3\Component\Normalizer\PersonName\Tests\`, mirroring `src/`'s structure), configured by `phpunit.xml.dist` (PHPUnit 11, via `symfony/test-pack`). `phpstan.neon`'s `paths` only cover `src/` — test code isn't statically analyzed.
 
 Docker (optional, local dev environment): `make build`, `make up`, `make bash` (shell into the `php` container), `make down`, `make logs`.
 
@@ -39,7 +39,7 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and every PR: `test
 
 ## Rules
 
-- A normalizer normalizes one value, with no context: it implements `NormalizerInterface` (usually by extending `AbstractNormalizer`), declares its options in an options schema, returns null for null and empty values, and throws a `NormalizationException` with a stable code, a `reason` and structured details.
+- A normalizer normalizes one value, with no context: it implements `NormalizerInterface` (usually by extending `AbstractNormalizer`), receives its parameters as named constructor arguments (enums for the closed choices, validated by the constructor), returns null for null and empty values, and throws a `NormalizationException` with a stable code, a `reason` and structured details.
 - Normalizers are stateless (caches bounded by the configuration only): they normalize very large datasets with a constant memory footprint.
 - Dirty values are the norm: Unicode spaces, invisible characters, typographic punctuation, broken encodings.
 - Data which changes over time (countries, currencies, numbering plans...) comes from maintained libraries, never from tables copied in the code.
