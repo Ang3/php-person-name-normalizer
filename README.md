@@ -1,6 +1,13 @@
 PHP Person Name Normalizer
 ==========================
 
+[![CI](https://github.com/Ang3/php-person-name-normalizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ang3/php-person-name-normalizer/actions/workflows/ci.yml)
+[![PHP Version Require](https://poser.pugx.org/ang3/php-person-name-normalizer/require/php)](https://packagist.org/packages/ang3/php-person-name-normalizer)
+[![Latest Stable Version](https://poser.pugx.org/ang3/php-person-name-normalizer/v/stable)](https://packagist.org/packages/ang3/php-person-name-normalizer)
+[![Latest Unstable Version](https://poser.pugx.org/ang3/php-person-name-normalizer/v/unstable)](https://packagist.org/packages/ang3/php-person-name-normalizer)
+[![Total Downloads](https://poser.pugx.org/ang3/php-person-name-normalizer/downloads)](https://packagist.org/packages/ang3/php-person-name-normalizer)
+[![License](https://poser.pugx.org/ang3/php-person-name-normalizer/license)](https://packagist.org/packages/ang3/php-person-name-normalizer)
+
 A [normalizer](https://github.com/Ang3/php-normalizer) splitting **person names** into title, first name(s), last name
 and suffix — "M. DUPONT Jean-Pierre", "jean pierre de la fontaine", "Dupont, Marie", "Mohamed Ben Ali" — with
 dictionaries of first names and surnames built from open data, and a **confidence** for each reading.
