@@ -1,0 +1,58 @@
+{
+  "name": "ang3/php-person-name-normalizer",
+  "type": "library",
+  "description": "Normalizer of person names: title, first name, last name and suffix, with name dictionaries.",
+  "keywords": [
+    "php",
+    "normalizer",
+    "normalization",
+    "data",
+    "cleaning",
+    "name",
+    "person",
+    "first name",
+    "last name",
+    "parser"
+  ],
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Joanis ROUANET",
+      "homepage": "https://github.com/Ang3"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "Ang3\\Component\\Normalizer\\PersonName\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Ang3\\Component\\Normalizer\\PersonName\\Tests\\": "tests/"
+    }
+  },
+  "require": {
+    "php": ">=8.2",
+    "ang3/php-normalizer": "^0.1"
+  },
+  "require-dev": {
+    "symfony/test-pack": "^1.0",
+    "phpstan/phpstan": "^2.1",
+    "friendsofphp/php-cs-fixer": "^3.92"
+  },
+  "config": {
+    "sort-packages": true
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../php-normalizer",
+      "options": {
+        "symlink": true,
+        "versions": {
+          "ang3/php-normalizer": "0.1.0"
+        }
+      }
+    }
+  ]
+}

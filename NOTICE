@@ -1,0 +1,18 @@
+PHP Person Name Normalizer
+==========================
+
+The dictionary resources/data/names.php holds aggregated frequencies only (no record of any person), computed by
+resources/build/build-dictionary.php from the following open data:
+
+- INSEE, "Fichier des prénoms" (births in France since 1900, edition 2022),
+  https://www.insee.fr/fr/statistiques/7633685 — Licence Ouverte / Open Licence 2.0 (Etalab).
+
+- INSEE, "Fichier des personnes décédées" (deaths of 2023, 2024 and 2025), published on data.gouv.fr,
+  https://www.data.gouv.fr/fr/datasets/fichier-des-personnes-decedees/ — Licence Ouverte / Open Licence 2.0 (Etalab).
+  Only the counts of the surnames and of the first given names (with the sex) are kept.
+
+- U.S. Census Bureau, "Frequently Occurring Surnames from the 2010 Census",
+  https://www.census.gov/topics/population/genealogy/data/2010_surnames.html — public domain.
+
+The Licence Ouverte 2.0 requires the attribution of the source (above) and of the date of its last update: the date of
+the build is written at the top of resources/data/names.php.
