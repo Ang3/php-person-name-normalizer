@@ -6,16 +6,19 @@
 
 ## Comment il lit un nom
 
-1. La valeur est nettoyée (espaces Unicode, ponctuation typographique, autres caractères).
-2. Une société est rejetée (« SARL Dupont », « Cabinet Martin ») : `not_a_person`.
+1. La valeur est nettoyée (encodage lu en Windows-1252 quand il est invalide, espaces Unicode, ponctuation typographique,
+   ponctuation isolée autour des mots, autres caractères) ; un point entre deux noms les sépare (`Jean.Dupont`).
+2. Une société est rejetée (« SARL Dupont », « Cabinet Martin ») : `not_a_person` ; plusieurs personnes aussi
+   (« Jean & Marie Dupont », « M. Dupont / Mme Martin ») : `several_persons`.
 3. Les civilités en tête (« M. », « Mme », « Dr », « M. et Mme ») et un suffixe en fin (« Jr », « III », « fils ») sont
    extraits.
-4. Une virgule sépare le nom des prénoms : « DUPONT, Jean ».
+4. Une virgule sépare le nom des prénoms : « DUPONT, Jean », « Dupont Jr, M. Jean ».
 5. Sinon, chaque découpage des mots est évalué — prénoms puis nom, et nom puis prénoms — avec :
    - les fréquences de chaque mot comme prénom et comme nom (dictionnaires de 48 000 noms) ;
    - la casse : un mot en majuscules dans une valeur en casse mixte (« DUPONT Jean ») est un nom ;
    - les particules (« de », « du », « van », « von », « di », « dos », « Le », « Ben », « El », « Ould »…), qui
-     commencent un nom ;
+     commencent un nom — sauf une particule en tête de valeur qui est aussi un prénom courant (« Ben Affleck »,
+     « Al Pacino ») ;
    - une pénalité pour les noms composés sans trait d'union, plus rares que plusieurs prénoms.
 6. Le meilleur découpage l'emporte ; sa **confiance** est sa probabilité parmi tous les découpages.
 
@@ -58,8 +61,8 @@ Quand un fichier suit un ordre connu, donnez-le : `order: NameOrder::LastFirst`.
 
 ## Erreurs
 
-`invalid_person_name`, avec le motif `reason` : `not_a_person`, `no_name` (civilités seules) ou `ambiguous` (avec la
-`confidence`).
+`invalid_person_name`, avec le motif `reason` : `not_a_person`, `several_persons`, `no_name` (civilités seules) ou
+`ambiguous` (avec la `confidence`).
 
 ## Dictionnaire
 

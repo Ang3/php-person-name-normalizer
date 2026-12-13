@@ -125,6 +125,46 @@ final class PersonNameNormalizerTest extends TestCase
         self::assertIsArray((new PersonNameNormalizer(detectCompanies: false))->normalize('SARL Dupont'));
     }
 
+    public function testFindingsOfTheReview(): void
+    {
+        $normalizer = new PersonNameNormalizer();
+        $parts = static fn (string $value): array => \array_slice(self::parts($normalizer->normalize($value)), 1);
+
+        self::assertSame(['Hélène', 'Martin'], $parts("H\xE9l\xE8ne Martin"), 'Windows-1252');
+        self::assertSame(['Ben', 'Affleck'], $parts('Ben Affleck'));
+        self::assertSame(['Al', 'Pacino'], $parts('Al Pacino'));
+        self::assertSame(['Mohamed', 'Ben Ali'], $parts('BEN ALI Mohamed'));
+        // A person, not a company: both words are first names, the order stays a guess
+        self::assertEqualsCanonicalizing(['Earl', 'Thomas'], $parts('Earl Thomas'));
+        self::assertSame(['Jean', 'Dupont'], $parts('Jean - Dupont'));
+        self::assertSame(['Jean', 'Dupont'], $parts("'Jean Dupont'"));
+        self::assertSame(['Jean', 'Dupont'], $parts('Jean.Dupont'));
+        self::assertSame(['J.', 'Dupont'], $parts('DUPONT J.'));
+        self::assertSame(['Jp', 'Dupont'], $parts('JP Dupont'));
+        self::assertSame("d'Ornano", $parts("jean d'ornano")[1]);
+
+        $name = $normalizer->normalize('Dupont, M. Jean');
+        self::assertIsArray($name);
+        self::assertSame(['M.', 'Jean', 'Dupont', 'male'], [$name['title'], $name['first_name'], $name['last_name'], $name['gender']]);
+
+        $name = $normalizer->normalize('Dupont Jr, Jean');
+        self::assertIsArray($name);
+        self::assertSame(['Jean', 'Dupont', 'Jr'], [$name['first_name'], $name['last_name'], $name['suffix']]);
+
+        $name = $normalizer->normalize('M. et Mme Jean Dupont');
+        self::assertIsArray($name);
+        self::assertNull($name['gender'], 'A couple has no single gender');
+
+        foreach (['Dupont & Martin, Jean', 'M. Dupont / Mme Martin', 'Jean et Marie Dupont'] as $value) {
+            try {
+                $normalizer->normalize($value);
+                self::fail(sprintf('"%s" was expected to be rejected.', $value));
+            } catch (NormalizationException $exception) {
+                self::assertSame('several_persons', $exception->reason(), $value);
+            }
+        }
+    }
+
     public function testInvalidParameters(): void
     {
         $this->expectException(InvalidParameterException::class);
@@ -146,6 +186,7 @@ final class PersonNameNormalizerTest extends TestCase
         self::assertSame([0, 0, null], NameDictionary::lookup('NOT A NAME'));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('performance')]
     public function testPerformance(): void
     {
         $normalizer = new PersonNameNormalizer();

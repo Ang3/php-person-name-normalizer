@@ -23,8 +23,9 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  * confidence is the probability of the best split among all of them: a value whose words can all be first names ("Martin
  * Thomas") gets a low confidence, handled with $minConfidence and $onAmbiguous.
  *
- * Errors: "invalid_person_name", with the reason: "not_a_person" (a company: "SARL Dupont"), "no_name" (a title only) or
- * "ambiguous" (confidence below $minConfidence, with OnInvalid::Error as $onAmbiguous).
+ * Errors: "invalid_person_name", with the reason: "not_a_person" (a company: "SARL Dupont"), "several_persons" ("Jean &
+ * Marie Dupont"), "no_name" (a title only) or "ambiguous" (confidence below $minConfidence, with OnInvalid::Error as
+ * $onAmbiguous).
  */
 final class PersonNameNormalizer extends AbstractNormalizer
 {
@@ -56,15 +57,19 @@ final class PersonNameNormalizer extends AbstractNormalizer
      * Words which reveal a company or an organization rather than a person.
      */
     public const COMPANY_MARKERS = [
-        'SARL', 'SAS', 'SASU', 'EURL', 'SCI', 'SNC', 'SCP', 'SCM', 'SELARL', 'SELAS', 'GIE', 'EARL', 'GAEC', 'GMBH', 'LTD',
-        'LLC', 'INC', 'CORP', 'PLC', 'SPA', 'SRL', 'SOCIETE', 'STE', 'ASSOCIATION', 'CABINET', 'GROUPE', 'ENTREPRISE',
+        'SARL', 'SAS', 'SASU', 'EURL', 'SCI', 'SNC', 'SCP', 'SCM', 'SELARL', 'SELAS', 'GIE', 'GAEC', 'GMBH', 'LTD',
+        'LLC', 'INC', 'CORP', 'PLC', 'SRL', 'SOCIETE', 'ASSOCIATION', 'CABINET', 'GROUPE', 'ENTREPRISE',
         'ETABLISSEMENTS', 'ETS', 'MAIRIE', 'COMMUNE', 'SYNDIC', 'SYNDICAT', 'COPROPRIETE', 'FONDATION', 'INSTITUT',
         'CLINIQUE', 'LABORATOIRE', 'PHARMACIE', 'HOLDING', 'COMPANY',
     ];
 
     private const FEMALE_TITLES = ['Mme', 'Mmes', 'Mlle', 'Mrs', 'Ms', 'Miss'];
     private const MALE_TITLES = ['M.', 'MM.', 'Mr', 'Sir'];
-    private const TITLE_JOINS = ['ET', 'OU', '&', 'AND', 'OR', '/'];
+    private const TITLE_JOINS = ['ET', 'OU', 'AND', 'OR'];
+
+    // Below this frequency as a first name, a particle starting a value is grouped with the next word ("De Gaulle"); above
+    // it, it may be a first name ("Ben Affleck", "Al Pacino") and both readings are scored
+    private const PARTICLE_FIRST_NAME = 300;
 
     // Smoothing of the frequencies (per 100 million): an unknown word is more likely a surname, whose distribution has a
     // long tail, than a first name
@@ -98,7 +103,14 @@ final class PersonNameNormalizer extends AbstractNormalizer
             return null;
         }
 
-        $string = $this->clean($this->stringify($value));
+        $string = $this->stringify($value);
+
+        // A value badly encoded (e.g. Windows-1252) is read, not lost
+        if (!StringHelper::isUtf8($string)) {
+            $string = StringHelper::convertToUtf8($string, 'Windows-1252') ?? StringHelper::stripInvalidUtf8($string);
+        }
+
+        $string = $this->clean($string);
 
         if ('' === $string) {
             return null;
@@ -131,8 +143,10 @@ final class PersonNameNormalizer extends AbstractNormalizer
     {
         $value = StringHelper::normalizePunctuation(StringHelper::normalizeSpaces($value));
         $value = (string) preg_replace('/[^\p{L}\p{M}\s\'\-.,&\/]+/u', ' ', $value);
+        // "Jean.Dupont": a dot between two names separates them (an initial keeps its dot: "J.Dupont")
+        $value = (string) preg_replace('/(?<=\p{L}\p{L})\.(?=\p{L})/u', ' ', $value);
 
-        return trim((string) preg_replace('/\s+/u', ' ', $value), " \t\n\r\0\x0B.,-/");
+        return trim((string) preg_replace('/\s+/u', ' ', $value), ' ,/&');
     }
 
     /**
@@ -140,8 +154,25 @@ final class PersonNameNormalizer extends AbstractNormalizer
      */
     private function parse(string $value): PersonName|string
     {
-        $words = explode(' ', str_replace([',', '&', '/'], [' , ', ' & ', ' / '], $value));
-        $words = array_values(array_filter($words, static fn (string $word): bool => '' !== $word));
+        $words = [];
+
+        foreach (explode(' ', str_replace([',', '&', '/'], [' , ', ' & ', ' / '], $value)) as $word) {
+            if (\in_array($word, [',', '&', '/'], true)) {
+                $words[] = $word;
+
+                continue;
+            }
+
+            // Stray punctuation around a word ("- Dupont", "'Jean"); an initial keeps its dot ("J.")
+            $trimmed = trim($word, "'-.");
+
+            if (1 !== preg_match('/\p{L}/u', $trimmed)) {
+                continue;
+            }
+
+            $words[] = 1 === preg_match('/^\p{L}$/u', $trimmed) && str_contains($word, '.') ? $trimmed.'.' : $trimmed;
+        }
+
         $keys = array_map(static fn (string $word): string => NameDictionary::key($word), $words);
 
         if ($this->detectCompanies && [] !== array_intersect($keys, self::COMPANY_MARKERS)) {
@@ -149,12 +180,15 @@ final class PersonNameNormalizer extends AbstractNormalizer
         }
 
         // Titles only ("M.", "M. et Mme")
-        if ([] === array_diff($keys, array_keys(self::TITLES), ['ET', 'OU', 'AND', 'OR', ''])) {
+        if ([] === array_diff($keys, array_keys(self::TITLES), self::TITLE_JOINS, [''])) {
             return 'no_name';
         }
 
+        if (self::hasSeveralPersons($words, $keys)) {
+            return 'several_persons';
+        }
+
         [$title, $words, $keys] = $this->extractTitle($words, $keys);
-        [$suffix, $words, $keys] = $this->extractSuffix($words, $keys);
 
         // "DUPONT, Jean": the comma separates the surname from the first names
         $comma = array_search(',', $words, true);
@@ -163,24 +197,33 @@ final class PersonNameNormalizer extends AbstractNormalizer
         if (false !== $comma) {
             $before = \array_slice($words, 0, $comma);
             $after = array_values(array_filter(\array_slice($words, $comma + 1), static fn (string $word): bool => ',' !== $word));
+            // "Dupont, M. Jean": the title after the comma; "Dupont Jr, Jean": the suffix before it
+            [$afterTitle, $after] = $this->extractTitle($after, array_map(static fn (string $word): string => NameDictionary::key($word), $after));
+            [$suffix, $before] = $this->extractSuffix($before, array_map(static fn (string $word): string => NameDictionary::key($word), $before));
+            $title ??= $afterTitle;
 
             if ([] !== $before && [] !== $after) {
                 $forced = [$after, $before];
             }
 
-            $words = array_values(array_filter($words, static fn (string $word): bool => ',' !== $word));
+            $words = [...$before, ...$after];
+            $keys = array_map(static fn (string $word): string => NameDictionary::key($word), $words);
         }
 
-        $words = array_values(array_filter($words, static fn (string $word): bool => !\in_array($word, ['&', '/'], true)));
+        if (null === $forced) {
+            [$suffix, $words, $keys] = $this->extractSuffix($words, $keys);
+        }
 
         if ([] === $words) {
             return 'no_name';
         }
 
-        $gender = null === $title ? null : (\in_array($title, self::FEMALE_TITLES, true) ? 'female' : (\in_array($title, self::MALE_TITLES, true) ? 'male' : null));
+        // A couple ("M. et Mme") has no single gender
+        $couple = null !== $title && str_contains($title, ' et ');
+        $gender = null === $title || $couple ? null : (\in_array($title, self::FEMALE_TITLES, true) ? 'female' : (\in_array($title, self::MALE_TITLES, true) ? 'male' : null));
 
         if (null !== $forced) {
-            return $this->build($title, $forced[0], $forced[1], $suffix, $gender, 'last_first', 1.0);
+            return $this->build($title, $forced[0], $forced[1], $suffix ?? null, $gender, 'last_first', 1.0, !$couple);
         }
 
         $mixedCase = 1 === preg_match('/\p{Ll}/u', implode(' ', $words)) && 1 === preg_match('/\p{Lu}{2}/u', implode(' ', $words));
@@ -193,8 +236,8 @@ final class PersonNameNormalizer extends AbstractNormalizer
             $confidence = 1 / (1 + exp(-abs($asLast - $asFirst)));
 
             return $asLast >= $asFirst
-                ? $this->build($title, [], $unit['words'], $suffix, $gender, null, $confidence)
-                : $this->build($title, $unit['words'], [], $suffix, $gender, null, $confidence);
+                ? $this->build($title, [], $unit['words'], $suffix, $gender, null, $confidence, !$couple)
+                : $this->build($title, $unit['words'], [], $suffix, $gender, null, $confidence, !$couple);
         }
 
         $splits = [];
@@ -234,6 +277,7 @@ final class PersonNameNormalizer extends AbstractNormalizer
             $gender,
             $order,
             1 / $total,
+            !$couple,
         );
     }
 
@@ -271,8 +315,9 @@ final class PersonNameNormalizer extends AbstractNormalizer
         foreach ($words as $index => $word) {
             $key = NameDictionary::key($word);
 
-            // A particle followed by a word starts a surname ("de la Fontaine", "Ben Ali", "van der Berg")
-            if (isset(self::PARTICLES[$key]) && $index < \count($words) - 1) {
+            // A particle followed by a word starts a surname ("de la Fontaine", "Ben Ali", "van der Berg"), unless it starts
+            // the value and is also a common first name ("Ben Affleck")
+            if (isset(self::PARTICLES[$key]) && $index < \count($words) - 1 && !(0 === $index && NameDictionary::lookup($key)[0] >= self::PARTICLE_FIRST_NAME)) {
                 $group[] = $word;
 
                 continue;
@@ -281,7 +326,8 @@ final class PersonNameNormalizer extends AbstractNormalizer
             $first = self::logFrequency($word, true);
             $last = self::logFrequency($word, false);
 
-            if ($mixedCase && 1 === preg_match('/^[^\p{Ll}]*\p{Lu}[^\p{Ll}]*\p{Lu}[^\p{Ll}]*$/u', $word)) {
+            // A short abbreviation without vowel ("JP") is not a surname in capitals
+            if ($mixedCase && 1 === preg_match('/^[^\p{Ll}]*\p{Lu}[^\p{Ll}]*\p{Lu}[^\p{Ll}]*$/u', $word) && !(mb_strlen($word) <= 3 && 1 !== preg_match('/[AEIOUY]/', $key))) {
                 // "DUPONT Jean": the word in upper case is a surname
                 $first -= self::CASE_SIGNAL;
                 $last += self::CASE_SIGNAL;
@@ -328,6 +374,32 @@ final class PersonNameNormalizer extends AbstractNormalizer
     }
 
     /**
+     * Whether names stand on both sides of a separator ("Jean & Marie Dupont", "M. Dupont / Mme Martin"); the separators
+     * between titles only ("M. et Mme") are not counted.
+     *
+     * @param list<string> $words
+     * @param list<string> $keys
+     */
+    private static function hasSeveralPersons(array $words, array $keys): bool
+    {
+        foreach ($words as $index => $word) {
+            if (!\in_array($word, ['&', '/'], true) && !\in_array($keys[$index], self::TITLE_JOINS, true)) {
+                continue;
+            }
+
+            $isName = static fn (int $i): bool => !isset(self::TITLES[$keys[$i]]) && !\in_array($words[$i], [',', '&', '/'], true) && !\in_array($keys[$i], self::TITLE_JOINS, true);
+            $before = array_filter(array_keys(\array_slice($words, 0, $index, true)), $isName);
+            $after = array_filter(array_keys(\array_slice($words, $index + 1, null, true)), $isName);
+
+            if ([] !== $before && [] !== $after) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param list<string> $words
      * @param list<string> $keys
      *
@@ -349,7 +421,7 @@ final class PersonNameNormalizer extends AbstractNormalizer
             }
 
             // "M. et Mme"
-            if ([] !== $titles && \in_array(strtoupper($words[$count]), self::TITLE_JOINS, true) && isset(self::TITLES[$keys[$count + 1]])) {
+            if ([] !== $titles && (\in_array($keys[$count], self::TITLE_JOINS, true) || \in_array($words[$count], ['&', '/'], true)) && isset(self::TITLES[$keys[$count + 1]])) {
                 $titles[] = 'et';
                 ++$count;
 
@@ -383,12 +455,12 @@ final class PersonNameNormalizer extends AbstractNormalizer
      * @param list<string> $firstWords
      * @param list<string> $lastWords
      */
-    private function build(?string $title, array $firstWords, array $lastWords, ?string $suffix, ?string $gender, ?string $order, float $confidence): PersonName
+    private function build(?string $title, array $firstWords, array $lastWords, ?string $suffix, ?string $gender, ?string $order, float $confidence, bool $inferGender = true): PersonName
     {
         $firstName = [] === $firstWords ? null : self::applyCase(implode(' ', $firstWords), $this->firstNameCase, false);
         $lastName = [] === $lastWords ? null : self::applyCase(implode(' ', $lastWords), $this->lastNameCase, true);
 
-        if (null === $gender && [] !== $firstWords) {
+        if (null === $gender && $inferGender && [] !== $firstWords) {
             [, , $women] = NameDictionary::lookup(NameDictionary::key($firstWords[0]));
             $gender = match (true) {
                 null === $women => null,
@@ -427,7 +499,7 @@ final class PersonNameNormalizer extends AbstractNormalizer
 
             $word = (string) preg_replace_callback('/(^|[\-\'])(\p{Ll})/u', static fn (array $matches): string => $matches[1].StringHelper::upper($matches[2]), $word);
 
-            if (str_starts_with($word, "D'") && $index > 0) {
+            if ($surname && str_starts_with($word, "D'")) {
                 $word = 'd'.substr($word, 1);
             }
 

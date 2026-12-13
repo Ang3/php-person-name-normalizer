@@ -6,14 +6,17 @@
 
 ## How it reads a name
 
-1. The value is cleaned (Unicode spaces, typographic punctuation, other characters).
-2. A company is rejected ("SARL Dupont", "Cabinet Martin"): `not_a_person`.
+1. The value is cleaned (encoding read as Windows-1252 when invalid, Unicode spaces, typographic punctuation, stray
+   punctuation around the words, other characters); a dot between two names separates them (`Jean.Dupont`).
+2. A company is rejected ("SARL Dupont", "Cabinet Martin"): `not_a_person`; so are several persons ("Jean & Marie
+   Dupont", "M. Dupont / Mme Martin"): `several_persons`.
 3. The titles at the start ("M.", "Mme", "Dr", "M. et Mme") and a suffix at the end ("Jr", "III", "fils") are extracted.
-4. A comma separates the last name from the first names: "DUPONT, Jean".
+4. A comma separates the last name from the first names: "DUPONT, Jean", "Dupont Jr, M. Jean".
 5. Otherwise, every split of the words is scored — first names then last name, and last name then first names — with:
    - the frequencies of each word as a first name and as a surname (dictionaries of 48 000 names);
    - the case: a word in upper case in a mixed case value ("DUPONT Jean") is a surname;
-   - the particles ("de", "du", "van", "von", "di", "dos", "Le", "Ben", "El", "Ould"...), which start a surname;
+   - the particles ("de", "du", "van", "von", "di", "dos", "Le", "Ben", "El", "Ould"...), which start a surname — except
+     a particle starting the value which is also a common first name ("Ben Affleck", "Al Pacino");
    - a penalty for compound surnames without dash, which are rarer than several first names.
 6. The best split wins; its **confidence** is its probability among all the splits.
 
@@ -55,8 +58,8 @@ family name first with middle names, such as Vietnamese names ("NGUYEN Van Anh")
 
 ## Errors
 
-`invalid_person_name`, with the `reason`: `not_a_person`, `no_name` (titles only) or `ambiguous` (with the
-`confidence`).
+`invalid_person_name`, with the `reason`: `not_a_person`, `several_persons`, `no_name` (titles only) or `ambiguous` (with
+the `confidence`).
 
 ## Dictionary
 

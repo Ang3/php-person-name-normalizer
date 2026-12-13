@@ -19,6 +19,10 @@
  * The data is read as a stream: the death records are never stored.
  */
 
+require dirname(__DIR__, 2).'/vendor/autoload.php';
+
+use Ang3\Component\Normalizer\PersonName\NameDictionary;
+
 const BIRTHS_URL = 'https://www.insee.fr/fr/statistiques/fichier/7633685/nat2022_csv.zip';
 const DEATHS_DATASET_URL = 'https://www.data.gouv.fr/api/1/datasets/fichier-des-personnes-decedees/';
 const CENSUS_URL = 'https://www2.census.gov/topics/genealogy/2010surnames/names.zip';
@@ -42,12 +46,12 @@ const SCALE = 100_000_000;
 // surname anyway, the dictionary only adds confidence
 const MAX_SURNAMES_ONLY = 20_000;
 
+/**
+ * The same key as at runtime, so that every entry can be found.
+ */
 function nameKey(string $name): string
 {
-    $name = Normalizer::normalize(trim($name), Normalizer::FORM_D) ?: $name;
-    $name = (string) preg_replace('/\p{Mn}+/u', '', $name);
-
-    return mb_strtoupper((string) preg_replace('/[^\p{L}\'\-]+/u', '', str_replace(' ', '-', $name)), 'UTF-8');
+    return NameDictionary::key(str_replace(' ', '-', trim($name)));
 }
 
 function download(string $url): string

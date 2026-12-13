@@ -49,7 +49,8 @@ jobs:
         run: composer install --prefer-dist --no-interaction --no-progress
 
       - name: Run tests
-        run: bin/test --coverage-text
+        # The performance test depends on the load of the runner
+        run: bin/test --coverage-text --exclude-group performance
 
   static-analysis:
     name: Static analysis
