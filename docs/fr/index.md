@@ -35,6 +35,7 @@ Un mot seul est un nom, sauf s'il est clairement un prénom (« Yasmine »). Une
 | `$minConfidence`   | `float`     | `0.0`    | En dessous, la lecture est ambiguë.                                                 |
 | `$onAmbiguous`     | `OnInvalid` | `Pass`   | Lecture ambiguë : `Pass` (garder la meilleure), `Null` ou `Error`.                  |
 | `$detectCompanies` | `bool`      | `true`   | Rejeter les noms de sociétés.                                                       |
+| `$inferGenderFromFirstName` | `bool` | `false` | Sans civilité, déduire le genre d'un prénom donné à un sexe à 90 % ou plus. |
 | `$onInvalid`       | `OnInvalid` | `Error`  | Pas un nom de personne : `Error`, `Null` ou `Pass` (la valeur inchangée).           |
 
 | `$part` (`NamePart`)      | Résultat                                                                              |
@@ -44,7 +45,8 @@ Un mot seul est un nom, sauf s'il est clairement un prénom (« Yasmine »). Une
 | `FirstName`, `LastName`, `Title`, `Gender` | Une partie                                                           |
 | `FullName` (`full_name`)  | « Jean Dupont »                                                                       |
 
-`gender` vient de la civilité, sinon du prénom quand il est donné à un sexe à 90 % ou plus.
+`gender` vient de la civilité (`Mme`, `M.`). Un prénom ne prouve pas le genre, qui est une donnée personnelle : il n'en
+est déduit, comme une statistique (prénom donné à un sexe à 90 % ou plus), qu'avec `$inferGenderFromFirstName`.
 
 ## Noms ambigus
 

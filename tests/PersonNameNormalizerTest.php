@@ -43,7 +43,7 @@ final class PersonNameNormalizerTest extends TestCase
         self::assertSame(['Dr', 'Karim', 'Benzema'], self::parts($normalizer->normalize('Dr. Karim Benzema')));
         self::assertSame('Jr', ($normalizer->normalize('John Smith Jr.') ?? [])['suffix'] ?? null);
         self::assertSame('male', ($normalizer->normalize('M. Dominique Martin') ?? [])['gender'] ?? null, 'The title gives the gender');
-        $name = $normalizer->normalize('Dominique Martin');
+        $name = (new PersonNameNormalizer(inferGenderFromFirstName: true))->normalize('Dominique Martin');
         self::assertIsArray($name);
         self::assertNull($name['gender'], 'A first name given to both sexes gives none');
     }
@@ -53,7 +53,9 @@ final class PersonNameNormalizerTest extends TestCase
         self::assertSame('Jean', (new PersonNameNormalizer(part: NamePart::FirstName))->normalize('DUPONT Jean'));
         self::assertSame('Dupont', (new PersonNameNormalizer(part: NamePart::LastName))->normalize('DUPONT Jean'));
         self::assertSame('M.', (new PersonNameNormalizer(part: NamePart::Title))->normalize('M. DUPONT Jean'));
-        self::assertSame('male', (new PersonNameNormalizer(part: NamePart::Gender))->normalize('DUPONT Jean'));
+        self::assertNull((new PersonNameNormalizer(part: NamePart::Gender))->normalize('DUPONT Jean'), 'Not deduced from the first name by default');
+        self::assertSame('male', (new PersonNameNormalizer(part: NamePart::Gender, inferGenderFromFirstName: true))->normalize('DUPONT Jean'));
+        self::assertSame('female', (new PersonNameNormalizer(part: NamePart::Gender, inferGenderFromFirstName: true))->normalize('Marie Dupont'));
         self::assertSame('Jean Dupont', (new PersonNameNormalizer(part: NamePart::FullName))->normalize('M. DUPONT Jean'));
         self::assertInstanceOf(PersonName::class, (new PersonNameNormalizer(part: NamePart::Object))->normalize('Jean Dupont'));
     }

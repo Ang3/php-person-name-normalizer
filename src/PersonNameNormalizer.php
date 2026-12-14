@@ -23,6 +23,9 @@ use Ang3\Component\Normalizer\Text\StringHelper;
  * confidence is the probability of the best split among all of them: a value whose words can all be first names ("Martin
  * Thomas") gets a low confidence, handled with $minConfidence and $onAmbiguous.
  *
+ * The gender comes from the title ("Mme", "M."): a first name is no proof of it, and the gender is a personal data.
+ * $inferGenderFromFirstName also deduces it from a first name given to one sex at 90 % or more, as a statistic.
+ *
  * Errors: "invalid_person_name", with the reason: "not_a_person" (a company: "SARL Dupont"), "several_persons" ("Jean &
  * Marie Dupont"), "no_name" (a title only) or "ambiguous" (confidence below $minConfidence, with OnInvalid::Error as
  * $onAmbiguous).
@@ -92,6 +95,7 @@ final class PersonNameNormalizer extends AbstractNormalizer
         private readonly float $minConfidence = 0.0,
         private readonly OnInvalid $onAmbiguous = OnInvalid::Pass,
         private readonly bool $detectCompanies = true,
+        private readonly bool $inferGenderFromFirstName = false,
         private readonly OnInvalid $onInvalid = OnInvalid::Error,
     ) {
         self::check($minConfidence >= 0 && $minConfidence <= 1, 'minConfidence', 'The minimum confidence must be between 0 and 1.');
@@ -460,7 +464,7 @@ final class PersonNameNormalizer extends AbstractNormalizer
         $firstName = [] === $firstWords ? null : self::applyCase(implode(' ', $firstWords), $this->firstNameCase, false);
         $lastName = [] === $lastWords ? null : self::applyCase(implode(' ', $lastWords), $this->lastNameCase, true);
 
-        if (null === $gender && $inferGender && [] !== $firstWords) {
+        if (null === $gender && $inferGender && $this->inferGenderFromFirstName && [] !== $firstWords) {
             [, , $women] = NameDictionary::lookup(NameDictionary::key($firstWords[0]));
             $gender = match (true) {
                 null === $women => null,

@@ -20,7 +20,8 @@ final readonly class PersonName
         public ?string $lastName,
         public ?string $suffix,
         /**
-         * "female" or "male", from the title, else from the first name when it is given to one sex at 90 % or more.
+         * "female" or "male", from the title, else (with $inferGenderFromFirstName) from the first name when it is given to
+         * one sex at 90 % or more.
          */
         public ?string $gender,
         /**

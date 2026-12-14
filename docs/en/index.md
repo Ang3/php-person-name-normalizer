@@ -33,6 +33,7 @@ A single word is a surname unless it is clearly a first name ("Yasmine"). An ini
 | `$minConfidence`   | `float`     | `0.0`    | Below it, the reading is ambiguous.                                                 |
 | `$onAmbiguous`     | `OnInvalid` | `Pass`   | Ambiguous reading: `Pass` (keep the best one), `Null` or `Error`.                   |
 | `$detectCompanies` | `bool`      | `true`   | Reject the names of companies.                                                      |
+| `$inferGenderFromFirstName` | `bool` | `false` | Without title, deduce the gender from a first name given to one sex at 90 % or more. |
 | `$onInvalid`       | `OnInvalid` | `Error`  | Not a person name: `Error`, `Null` or `Pass` (the value unchanged).                 |
 
 | `$part` (`NamePart`)      | Result                                                                                |
@@ -42,7 +43,9 @@ A single word is a surname unless it is clearly a first name ("Yasmine"). An ini
 | `FirstName`, `LastName`, `Title`, `Gender` | One part                                                             |
 | `FullName` (`full_name`)  | "Jean Dupont"                                                                         |
 
-`gender` comes from the title, else from the first name when it is given to one sex at 90 % or more.
+`gender` comes from the title (`Mme`, `M.`). A first name is no proof of the gender, which is a personal data: it is
+deduced from the first name, as a statistic (first name given to one sex at 90 % or more), only with
+`$inferGenderFromFirstName`.
 
 ## Ambiguous names
 
