@@ -43,10 +43,6 @@ use Ang3\Component\Normalizer\PersonName\PersonNameNormalizer;
 //  'gender' => 'male', 'order' => 'last_first', 'confidence' => 1.0]
 ```
 
-In a pipeline of the [PHP ETL Engine](https://github.com/Ang3/php-etl-engine), register it with
-`ang3/php-etl-normalizer-transformer`, e.g. one field per part:
-`new ComponentMetadata('person_name', ['part' => 'last_name'])`.
-
 Documentation
 -------------
 

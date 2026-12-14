@@ -33,7 +33,7 @@
   },
   "require": {
     "php": ">=8.2",
-    "ang3/php-normalizer": "^0.1"
+    "ang3/php-normalizer": "^0.1 || ^0.2"
   },
   "require-dev": {
     "symfony/test-pack": "^1.0",
