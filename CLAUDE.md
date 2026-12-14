@@ -44,7 +44,7 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and every PR: `test
 - Dirty values are the norm: Unicode spaces, invisible characters, typographic punctuation, broken encodings.
 - Data which changes over time (countries, currencies, numbering plans...) comes from maintained libraries, never from tables copied in the code.
 - The dictionaries are built from open data with aggregated frequencies only, their licenses and sources in NOTICE.
-- Do not depend on the ETL engine: it depends on this package, through its generic adapter.
+- Stay independent of any consumer (ETL, framework...): no dependency on it, and no reference to it in the code or the documentation.
 - Keep the cookbook in `docs/en/` and `docs/fr/` up to date, and record every user-facing change in `CHANGELOG.md`.
 - Examples stay generic: no vocabulary from a consumer's business domain.
 
