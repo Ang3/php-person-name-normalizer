@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "ang3/php-normalizer",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Ang3/php-normalizer.git",
-                "reference": "e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1"
+                "reference": "72396e86cb0d7cf3d7f2a7fdce248ba422d3be2e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Ang3/php-normalizer/zipball/e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1",
-                "reference": "e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1",
+                "url": "https://api.github.com/repos/Ang3/php-normalizer/zipball/72396e86cb0d7cf3d7f2a7fdce248ba422d3be2e",
+                "reference": "72396e86cb0d7cf3d7f2a7fdce248ba422d3be2e",
                 "shasum": ""
             },
             "require": {
@@ -62,10 +62,10 @@
             ],
             "support": {
                 "issues": "https://github.com/Ang3/php-normalizer/issues",
-                "source": "https://github.com/Ang3/php-normalizer/tree/v0.1.0"
+                "source": "https://github.com/Ang3/php-normalizer/tree/v0.2.0"
             },
-            "time": "2026-12-14T02:43:56+00:00",
-            "published-time": "2026-12-14T02:46:18+00:00"
+            "time": "2026-12-14T14:14:40+00:00",
+            "published-time": "2026-12-14T14:15:21+00:00"
         },
         {
             "name": "doctrine/lexer",
