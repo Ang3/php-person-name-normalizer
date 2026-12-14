@@ -5,7 +5,5 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./:/app
-      # Development only: the core is read from the sibling repository until its 0.1.0 is released
-      - ../php-normalizer:/php-normalizer
     working_dir: /app
     tty: true

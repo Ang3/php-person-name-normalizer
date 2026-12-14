@@ -4,15 +4,21 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "90c861a6b50298932c200adeeb8fdd81",
+    "content-hash": "453b817f62e9170750a3edbf6d45f226",
     "packages": [
         {
             "name": "ang3/php-normalizer",
-            "version": "0.1.0",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Ang3/php-normalizer.git",
+                "reference": "e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1"
+            },
             "dist": {
-                "type": "path",
-                "url": "../php-normalizer",
-                "reference": "08cfd51ee9e46368def780ac8a82b91b5821f20f"
+                "type": "zip",
+                "url": "https://api.github.com/repos/Ang3/php-normalizer/zipball/e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1",
+                "reference": "e400309ae96f1b3b6ecb8c2f1ca539ff9c3878a1",
+                "shasum": ""
             },
             "require": {
                 "egulias/email-validator": "^4.0",
@@ -31,11 +37,7 @@
                     "Ang3\\Component\\Normalizer\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Ang3\\Component\\Normalizer\\Tests\\": "tests/"
-                }
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -47,21 +49,23 @@
             ],
             "description": "Normalizers of dirty values: contracts, declarative options, text cleaning and generic normalizers (text, numbers, dates, booleans, emails, IBAN, BIC, URL, UUID, JSON...).",
             "keywords": [
+                "IBAN",
                 "cleaning",
                 "data",
                 "date",
                 "email",
-                "iban",
                 "normalization",
                 "normalizer",
                 "number",
                 "php",
                 "text"
             ],
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/Ang3/php-normalizer/issues",
+                "source": "https://github.com/Ang3/php-normalizer/tree/v0.1.0"
+            },
+            "time": "2026-12-14T02:43:56+00:00",
+            "published-time": "2026-12-14T02:46:18+00:00"
         },
         {
             "name": "doctrine/lexer",
